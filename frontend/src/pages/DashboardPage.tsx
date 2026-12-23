@@ -3,50 +3,85 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
-  CalendarClock,
-  CheckCircle2,
-  CreditCard,
-  FileText,
-  IndianRupee,
-  Percent,
-  PlusCircle,
-  Sparkles,
-  Wallet,
+  Calendar,
+  ChevronDown,
+  SlidersHorizontal,
 } from 'lucide-react';
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { toast } from 'sonner';
 import { dashboardService } from '@/services/dashboardService';
+import { paymentService } from '@/services/paymentService';
 import { getApiErrorMessage } from '@/services/api';
-import type { DashboardResponse } from '@/types';
-import { formatCurrency, formatDate } from '@/utilities/formatters';
+import type { DashboardResponse, PaymentItem } from '@/types';
 import { AppShell } from '@/components/layout/AppShell';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
 import { DashboardSkeleton } from '@/components/common/LoadingSkeleton';
-import { ScoreGauge } from '@/components/dashboard/ScoreGauge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Progress } from '@/components/ui/Progress';
+import { Badge } from '@/components/ui/Badge';
+import { Modal } from '@/components/ui/Modal';
+import { CreditScoreHeroCard } from '@/components/dashboard/CreditScoreHeroCard';
+import { CreditUtilizationCard } from '@/components/dashboard/CreditUtilizationCard';
+import { FinancialInsightsCard } from '@/components/dashboard/FinancialInsightsCard';
+import { CreditHealthCard } from '@/components/dashboard/CreditHealthCard';
+import { PaymentActivityCard } from '@/components/dashboard/PaymentActivityCard';
+import { LowerDashboardGrid } from '@/components/dashboard/LowerDashboardGrid';
+
+interface DashboardWidgetPrefs {
+  health: boolean;
+  paymentActivity: boolean;
+  consistency: boolean;
+  recommendations: boolean;
+  upcomingPayments: boolean;
+  accounts: boolean;
+}
+
+const DEFAULT_PREFS: DashboardWidgetPrefs = {
+  health: true,
+  paymentActivity: true,
+  consistency: true,
+  recommendations: true,
+  upcomingPayments: true,
+  accounts: true,
+};
 
 export function DashboardPage() {
   const [data, setData] = useState<DashboardResponse | null>(null);
+  const [allPayments, setAllPayments] = useState<PaymentItem[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [dateRange, setDateRange] = useState<'3m' | '6m' | '12m'>('6m');
+  const [comparisonMode, setComparisonMode] = useState<'previous' | 'baseline' | 'quarter'>('previous');
+  const [frequency, setFrequency] = useState<'monthly' | 'quarterly'>('monthly');
+
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [prefs, setPrefs] = useState<DashboardWidgetPrefs>(() => {
+    try {
+      const saved = localStorage.getItem('creditboost_dashboard_prefs');
+      return saved ? { ...DEFAULT_PREFS, ...JSON.parse(saved) } : DEFAULT_PREFS;
+    } catch {
+      return DEFAULT_PREFS;
+    }
+  });
+
   useEffect(() => {
-    dashboardService
-      .getDashboard()
-      .then((res) => setData(res))
+    Promise.all([
+      dashboardService.getDashboard(),
+      paymentService.getPayments('all').catch(() => null),
+    ])
+      .then(([dashRes, payRes]) => {
+        setData(dashRes);
+        setAllPayments(payRes?.payments || dashRes.payments || []);
+      })
       .catch((err) => toast.error(getApiErrorMessage(err)))
       .finally(() => setLoading(false));
   }, []);
+
+  const updatePref = (key: keyof DashboardWidgetPrefs) => {
+    setPrefs((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      localStorage.setItem('creditboost_dashboard_prefs', JSON.stringify(next));
+      return next;
+    });
+  };
 
   if (loading) {
     return (
@@ -59,334 +94,222 @@ export function DashboardPage() {
   if (!data) {
     return (
       <AppShell>
-        <p className="text-sm text-rose-600">Unable to load dashboard data. Please refresh.</p>
+        <div className="rounded-[22px] border border-[#F2CFD9] bg-[#F9E6EE] p-6 text-sm text-[#C24557]">
+          Unable to load dashboard data. Please refresh or check your connection.
+        </div>
       </AppShell>
     );
   }
 
-  const { user, scoreOverview, healthSummary, financialOverview, recommendations, payments, notifications } = data;
+  const { user, scoreOverview, healthSummary, financialOverview, recommendations, accounts, notifications } = data;
   const factors = Object.values(healthSummary || {});
+  const firstName = user.name.replace(/\(Demo\)/gi, '').trim().split(' ')[0] || 'there';
 
   return (
     <AppShell>
-      <div className="space-y-6">
-        {/* Header & Quick Actions */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="space-y-5">
+        {/* Header & Reference-Style Filter Toolbar */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B1D3A] dark:text-white">
-              Welcome back, {user.name.split(' ')[0]}
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Here is your simulated credit health snapshot, obligations, and top improvement actions.
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-2xl sm:text-[32px] font-bold tracking-tight text-[#17191D] dark:text-white">
+                Good morning, {firstName}
+              </h1>
+              {user.isDemo && <Badge variant="blue">Demo Profile</Badge>}
+            </div>
+            <p className="mt-1 text-sm text-[#777D85] dark:text-slate-400">
+              Here&apos;s your financial health at a glance.
             </p>
           </div>
+
+          {/* Filter Pills Bar matching reference */}
           <div className="flex flex-wrap items-center gap-2">
-            <Link to="/utilization">
-              <Button variant="outline" size="sm">
-                <PlusCircle className="h-4 w-4" /> Add Credit Account
-              </Button>
-            </Link>
-            <Link to="/payments">
-              <Button variant="outline" size="sm">
-                <CalendarClock className="h-4 w-4" /> Track Payments
-              </Button>
-            </Link>
-            <Link to="/report">
-              <Button variant="navy" size="sm">
-                <FileText className="h-4 w-4" /> Credit Report
-              </Button>
-            </Link>
-            <Link to="/recommendations">
-              <Button size="sm">
-                <Sparkles className="h-4 w-4" /> Recommendations
-              </Button>
-            </Link>
+            {/* Date Range */}
+            <div className="relative inline-flex items-center">
+              <Calendar className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#777D85]" />
+              <select
+                aria-label="Date range"
+                value={dateRange}
+                onChange={(e) => setDateRange(e.target.value as '3m' | '6m' | '12m')}
+                className="h-9 appearance-none rounded-full border border-[#E8E9E8] bg-white pl-8 pr-7 text-xs font-medium text-[#17191D] shadow-2xs focus:border-[#4267E8] focus:outline-none dark:border-slate-700 dark:bg-[#151922] dark:text-slate-200 cursor-pointer"
+              >
+                <option value="3m">Last 3 Months</option>
+                <option value="6m">Last 6 Months</option>
+                <option value="12m">All History</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#777D85]" />
+            </div>
+
+            <span className="hidden sm:inline text-xs font-medium text-[#9BA1A8]">compared to</span>
+
+            {/* Period Comparison */}
+            <div className="relative inline-flex items-center">
+              <select
+                aria-label="Comparison period"
+                value={comparisonMode}
+                onChange={(e) => setComparisonMode(e.target.value as 'previous' | 'baseline' | 'quarter')}
+                className="h-9 appearance-none rounded-full border border-[#E8E9E8] bg-white pl-3.5 pr-7 text-xs font-medium text-[#17191D] shadow-2xs focus:border-[#4267E8] focus:outline-none dark:border-slate-700 dark:bg-[#151922] dark:text-slate-200 cursor-pointer"
+              >
+                <option value="previous">Previous Month</option>
+                <option value="quarter">3 Months Ago</option>
+                <option value="baseline">Starting Score</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#777D85]" />
+            </div>
+
+            {/* Time Filter */}
+            <div className="relative inline-flex items-center">
+              <select
+                aria-label="Time frequency"
+                value={frequency}
+                onChange={(e) => setFrequency(e.target.value as 'monthly' | 'quarterly')}
+                className="h-9 appearance-none rounded-full border border-[#E8E9E8] bg-white pl-3.5 pr-7 text-xs font-medium text-[#17191D] shadow-2xs focus:border-[#4267E8] focus:outline-none dark:border-slate-700 dark:bg-[#151922] dark:text-slate-200 cursor-pointer"
+              >
+                <option value="monthly">Monthly</option>
+                <option value="quarterly">Quarterly</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#777D85]" />
+            </div>
+
+            {/* Customize Dashboard */}
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 text-xs"
+              onClick={() => setCustomizeOpen(true)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#777D85]" />
+              Customize
+            </Button>
           </div>
         </div>
 
-        <DisclaimerBanner text={scoreOverview.disclaimer} />
-
-        {/* Urgent Alert Bar if Overdue or High Utilization */}
+        {/* Urgent Alert Strip (if any overdue or high utilization) */}
         {notifications.length > 0 && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 dark:border-amber-900/60 dark:bg-amber-950/30">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[18px] border border-[#F5D9BC] bg-[#FBE9D8]/70 px-4 py-3 dark:border-[#E6A447]/30 dark:bg-[#E6A447]/10">
             <div className="flex items-start sm:items-center gap-2.5">
-              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-              <div className="text-xs sm:text-sm text-amber-950 dark:text-amber-100">
-                <span className="font-bold">{notifications[0].title}:</span> {notifications[0].message}
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#B4731E] dark:text-[#F6C87E]" />
+              <div className="text-xs sm:text-[13px] text-[#5C3A0E] dark:text-amber-100">
+                <span className="font-semibold">{notifications[0].title}:</span> {notifications[0].message}
               </div>
             </div>
             <Link to={notifications[0].link} className="shrink-0">
-              <Button size="sm" variant="outline">
+              <Button size="sm" variant="outline" className="h-8 text-xs">
                 Review Now <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
           </div>
         )}
 
-        {/* A. Credit Score Overview */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <Card className="lg:col-span-4">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Credit Score Overview</CardTitle>
-                <Badge variant="blue">Simulated</Badge>
-              </div>
-              <CardDescription>Illustrative score on a 300–900 scale</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ScoreGauge
-                score={scoreOverview.currentScore}
-                previousScore={scoreOverview.previousScore}
-                category={scoreOverview.scoreCategory}
-              />
-            </CardContent>
-          </Card>
+        {/* Primary Bento Row: 8 cols Score Hero + 4 cols Utilization & Gradient Insights */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch">
+          <div className="lg:col-span-8 flex flex-col">
+            <CreditScoreHeroCard
+              data={data}
+              dateRange={dateRange}
+              comparisonMode={comparisonMode}
+              frequency={frequency}
+            />
+          </div>
 
-          <Card className="lg:col-span-8">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Simulated Score Trajectory</CardTitle>
-                <CardDescription>Monthly illustrative trend across recorded activity</CardDescription>
-              </div>
-              <Link to="/progress">
-                <Button variant="ghost" size="sm">
-                  Full Journey <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={scoreOverview.scoreHistory} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="scoreArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#2563EB" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#2563EB" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[300, 900]} tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: '12px',
-                        border: '1px solid #e2e8f0',
-                        fontSize: '12px',
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="score"
-                      name="Simulated Score"
-                      stroke="#2563EB"
-                      strokeWidth={3}
-                      fill="url(#scoreArea)"
-                      dot={{ r: 4, fill: '#2563EB', strokeWidth: 2, stroke: '#ffffff' }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="lg:col-span-4 flex flex-col gap-5 justify-between">
+            <CreditUtilizationCard
+              totalCreditLimit={financialOverview.totalCreditLimit}
+              outstandingBalance={financialOverview.totalRevolvingBalance}
+              utilizationRate={financialOverview.utilizationRate}
+            />
+            <FinancialInsightsCard data={data} />
+          </div>
         </div>
 
-        {/* C. Financial Overview */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {[
-            {
-              label: 'Total Outstanding Debt',
-              value: formatCurrency(financialOverview.totalOutstandingDebt),
-              sub: `${financialOverview.activeAccountsCount} active accounts`,
-              icon: Wallet,
-            },
-            {
-              label: 'Total Revolving Limit',
-              value: formatCurrency(financialOverview.totalCreditLimit),
-              sub: `Used: ${formatCurrency(financialOverview.totalRevolvingBalance)}`,
-              icon: CreditCard,
-            },
-            {
-              label: 'Credit Utilization',
-              value: `${financialOverview.utilizationRate}%`,
-              sub: financialOverview.utilizationRate <= 30 ? 'Within 30% target' : 'Above 30% target',
-              icon: Percent,
-              highlight: financialOverview.utilizationRate > 30 ? 'danger' : 'success',
-            },
-            {
-              label: 'Monthly EMI Obligations',
-              value: formatCurrency(financialOverview.monthlyEmiObligations),
-              sub: `${financialOverview.emiToIncomeRatio}% of monthly income`,
-              icon: IndianRupee,
-            },
-            {
-              label: 'Upcoming Due Amount',
-              value: formatCurrency(financialOverview.upcomingPaymentAmount),
-              sub: `${financialOverview.overdueCount} overdue · ${financialOverview.dueSoonCount} due soon`,
-              icon: CalendarClock,
-              highlight: financialOverview.overdueCount > 0 ? 'danger' : 'default',
-            },
-          ].map(({ label, value, sub, icon: Icon, highlight }) => (
-            <Card key={label} className="p-4 sm:p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
-                  <Icon className="h-4 w-4" />
-                </div>
+        {/* Middle Analytics Row: Credit Health + Payment Activity */}
+        {(prefs.health || prefs.paymentActivity) && (
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            {prefs.health && (
+              <div className={prefs.paymentActivity ? 'lg:col-span-7' : 'lg:col-span-12'}>
+                <CreditHealthCard factors={factors} />
               </div>
-              <p
-                className={`mt-2.5 text-xl font-extrabold tracking-tight ${
-                  highlight === 'danger'
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : highlight === 'success'
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-slate-900 dark:text-white'
-                }`}
+            )}
+            {prefs.paymentActivity && (
+              <div className={prefs.health ? 'lg:col-span-5' : 'lg:col-span-12'}>
+                <PaymentActivityCard
+                  payments={allPayments}
+                  overdueCount={financialOverview.overdueCount}
+                  dueSoonCount={financialOverview.dueSoonCount}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Lower Dashboard Cards */}
+        <LowerDashboardGrid
+          scoreHistory={scoreOverview.scoreHistory}
+          onTimeMetricDisplay={healthSummary?.paymentHistory?.metricDisplay}
+          recommendations={recommendations}
+          payments={allPayments}
+          accounts={accounts}
+          visibleWidgets={{
+            consistency: prefs.consistency,
+            recommendations: prefs.recommendations,
+            upcomingPayments: prefs.upcomingPayments,
+            accounts: prefs.accounts,
+          }}
+        />
+
+        {/* Educational Transparency Notice */}
+        <DisclaimerBanner text={scoreOverview.disclaimer} />
+
+        {/* Customize Dashboard Modal */}
+        <Modal
+          open={customizeOpen}
+          onClose={() => setCustomizeOpen(false)}
+          title="Customize Dashboard"
+          description="Choose which analytics modules appear on your Overview workspace."
+        >
+          <div className="space-y-2.5">
+            {(
+              [
+                ['health', 'Credit Health (5 Factors)'],
+                ['paymentActivity', 'Payment Activity Chart'],
+                ['consistency', 'Payment Consistency'],
+                ['recommendations', 'Top Recommendations'],
+                ['upcomingPayments', 'Upcoming Payments'],
+                ['accounts', 'Credit Accounts'],
+              ] as [keyof DashboardWidgetPrefs, string][]
+            ).map(([key, label]) => (
+              <label
+                key={key}
+                className="flex items-center justify-between rounded-2xl border border-[#E8E9E8] bg-[#FAFAFA] px-4 py-3 cursor-pointer hover:bg-white dark:border-slate-800 dark:bg-slate-900/40"
               >
-                {value}
-              </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{sub}</p>
-            </Card>
-          ))}
-        </div>
+                <span className="text-sm font-medium text-[#17191D] dark:text-slate-200">{label}</span>
+                <input
+                  type="checkbox"
+                  checked={prefs[key]}
+                  onChange={() => updatePref(key)}
+                  className="h-4 w-4 accent-[#4267E8] rounded cursor-pointer"
+                />
+              </label>
+            ))}
 
-        {/* B. Credit Health Summary */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>Credit Health Factor Summary</CardTitle>
-              <CardDescription>
-                Breakdown across the five educational factors in your scoring model
-              </CardDescription>
-            </div>
-            <Link to="/analysis">
-              <Button variant="outline" size="sm">
-                Deep Analysis <ArrowRight className="h-3.5 w-3.5" />
+            <div className="flex items-center justify-between pt-3">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setPrefs(DEFAULT_PREFS);
+                  localStorage.setItem('creditboost_dashboard_prefs', JSON.stringify(DEFAULT_PREFS));
+                }}
+              >
+                Reset to Default
               </Button>
-            </Link>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
-              {factors.map((factor) => {
-                const badgeVar =
-                  factor.impact === 'Helping' ? 'success' : factor.impact === 'Neutral' ? 'warning' : 'danger';
-                const barColor =
-                  factor.impact === 'Helping'
-                    ? 'bg-emerald-500'
-                    : factor.impact === 'Neutral'
-                      ? 'bg-amber-500'
-                      : 'bg-rose-500';
-                return (
-                  <div
-                    key={factor.key}
-                    className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60 space-y-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white">{factor.label}</span>
-                      <Badge variant={badgeVar}>{factor.impact}</Badge>
-                    </div>
-                    <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{factor.metricDisplay}</p>
-                    <Progress value={factor.normalizedScore} barClassName={barColor} />
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                      <span>{factor.status}</span>
-                      <span>Weight: {factor.weight}%</span>
-                    </div>
-                  </div>
-                );
-              })}
+              <Button type="button" onClick={() => setCustomizeOpen(false)}>
+                Done
+              </Button>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Bottom Split: Personalized Recommendations & Upcoming Payments */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Top Personalized Recommendations</CardTitle>
-                <CardDescription>Prioritized steps tailored to your current accounts</CardDescription>
-              </div>
-              <Link to="/recommendations">
-                <Button variant="ghost" size="sm">
-                  View All <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {recommendations.map((rec) => (
-                <div
-                  key={rec._id}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/70 p-3.5 dark:border-slate-800"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        variant={
-                          rec.priority === 'High' ? 'danger' : rec.priority === 'Medium' ? 'warning' : 'blue'
-                        }
-                      >
-                        {rec.priority}
-                      </Badge>
-                      {rec.status === 'completed' && (
-                        <Badge variant="success">
-                          <CheckCircle2 className="h-3 w-3" /> Done
-                        </Badge>
-                      )}
-                    </div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">{rec.title}</h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{rec.description}</p>
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Recent & Upcoming Payments</CardTitle>
-                <CardDescription>Stay ahead of EMIs and statement due dates</CardDescription>
-              </div>
-              <Link to="/payments">
-                <Button variant="ghost" size="sm">
-                  Manage <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {payments.length === 0 ? (
-                <p className="py-6 text-center text-sm text-slate-500">No payments scheduled yet.</p>
-              ) : (
-                payments.map((pay) => (
-                  <div
-                    key={pay._id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/70 p-3.5 dark:border-slate-800"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{pay.title}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Due {formatDate(pay.dueDate)}</p>
-                    </div>
-                    <div className="text-right shrink-0 space-y-1">
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">{formatCurrency(pay.amount)}</p>
-                      <Badge
-                        variant={
-                          pay.effectiveStatus === 'paid'
-                            ? 'success'
-                            : pay.effectiveStatus === 'overdue'
-                              ? 'danger'
-                              : pay.effectiveStatus === 'due_soon'
-                                ? 'warning'
-                                : 'blue'
-                        }
-                      >
-                        {pay.effectiveStatus.replace('_', ' ')}
-                      </Badge>
-                    </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-        </div>
+          </div>
+        </Modal>
       </div>
     </AppShell>
   );

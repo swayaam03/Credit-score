@@ -13,11 +13,11 @@ export function DisclaimerBanner({
   return (
     <div
       className={cn(
-        'flex items-start gap-2.5 rounded-xl border border-blue-200/80 bg-blue-50/70 px-4 py-2.5 text-xs text-blue-900 dark:border-blue-900/70 dark:bg-blue-950/35 dark:text-blue-200',
+        'flex items-center gap-2.5 rounded-2xl border border-[#DCE5FB] bg-[#E5EDFF]/55 px-4 py-2.5 text-xs text-[#2B4394] dark:border-[#4267E8]/30 dark:bg-[#4267E8]/10 dark:text-blue-200',
         className
       )}
     >
-      <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+      <Info className="h-4 w-4 shrink-0 text-[#4267E8] dark:text-blue-400" />
       <p className="leading-relaxed">{text}</p>
     </div>
   );

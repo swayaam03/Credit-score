@@ -65,58 +65,65 @@ export function RecommendationsPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1D3A] dark:text-white">
-              Personalized Credit Recommendations
+            <h1 className="font-display text-2xl sm:text-[32px] font-bold tracking-tight text-[#17191D] dark:text-white">
+              Recommendations
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Actionable steps generated directly from your utilization, payments, inquiries, and debt profile.
+            <p className="mt-1 text-sm text-[#777D85] dark:text-slate-400">
+              Prioritized credit improvement actions tailored from your live accounts and payment patterns.
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <Badge variant="success" className="px-3 py-1">
-              {completedCount} / {items.length} Completed
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Badge variant="success" className="px-3 py-1 text-xs">
+              {completedCount} of {items.length} Completed
             </Badge>
-            <Button variant="outline" onClick={handleRefresh} disabled={refreshing}>
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing}>
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               Re-analyze Profile
             </Button>
           </div>
         </div>
 
-        <DisclaimerBanner text="Recommendations highlight healthy credit behaviors based on your inputs. No specific point increase or guaranteed score outcome is promised." />
-
-        {/* Filters */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+        {/* Filter Pills */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-[#E8E9E8] bg-white p-1 dark:border-slate-800 dark:bg-[#151922]">
             {['All', 'High', 'Medium', 'Low'].map((p) => (
-              <Button
+              <button
                 key={p}
-                size="sm"
-                variant={priorityFilter === p ? 'navy' : 'outline'}
+                type="button"
                 onClick={() => setPriorityFilter(p)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  priorityFilter === p
+                    ? 'bg-[#17191D] text-white dark:bg-white dark:text-[#17191D]'
+                    : 'text-[#777D85] hover:text-[#17191D] dark:text-slate-400'
+                }`}
               >
-                {p === 'All' ? 'All Priorities' : `${p} Priority`}
-              </Button>
+                {p === 'All' ? 'All Priorities' : p}
+              </button>
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-[#E8E9E8] bg-white p-1 dark:border-slate-800 dark:bg-[#151922]">
             {[
-              { val: 'all', label: 'All Statuses' },
+              { val: 'all', label: 'All' },
               { val: 'pending', label: 'Pending' },
               { val: 'in_progress', label: 'In Progress' },
               { val: 'completed', label: 'Completed' },
             ].map((s) => (
-              <Button
+              <button
                 key={s.val}
-                size="sm"
-                variant={statusFilter === s.val ? 'primary' : 'outline'}
+                type="button"
                 onClick={() => setStatusFilter(s.val)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  statusFilter === s.val
+                    ? 'bg-[#4267E8] text-white'
+                    : 'text-[#777D85] hover:text-[#17191D] dark:text-slate-400'
+                }`}
               >
                 {s.label}
-              </Button>
+              </button>
             ))}
           </div>
         </div>
@@ -127,32 +134,44 @@ export function RecommendationsPage() {
           <EmptyState
             icon={Sparkles}
             title="No recommendations match this filter"
-            description="Try selecting a different priority or status filter, or re-analyze your profile."
+            description="Try adjusting your priority or status filter, or re-analyze your profile."
           />
         ) : (
           <div className="space-y-4">
             {filtered.map((rec) => {
-              const priorityBadge =
+              const priorityVariant =
                 rec.priority === 'High' ? 'danger' : rec.priority === 'Medium' ? 'warning' : 'blue';
-              const statusBadge =
+              const priorityDot =
+                rec.priority === 'High'
+                  ? 'bg-[#E16B79]'
+                  : rec.priority === 'Medium'
+                    ? 'bg-[#E6A447]'
+                    : 'bg-[#4267E8]';
+              const statusVariant =
                 rec.status === 'completed' ? 'success' : rec.status === 'in_progress' ? 'blue' : 'default';
 
               return (
                 <Card
                   key={rec._id}
-                  className={rec.status === 'completed' ? 'opacity-85 border-emerald-200 dark:border-emerald-900/60' : ''}
+                  hoverable
+                  className={rec.status === 'completed' ? 'opacity-85' : ''}
                 >
-                  <CardHeader className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                  <CardHeader className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-3">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant={priorityBadge}>{rec.priority} Priority</Badge>
-                        <Badge variant={statusBadge}>{rec.status.replace('_', ' ')}</Badge>
+                        <Badge variant={priorityVariant} className="gap-1.5">
+                          <span className={`h-1.5 w-1.5 rounded-full ${priorityDot}`} />
+                          {rec.priority} Priority
+                        </Badge>
+                        <Badge variant={statusVariant} className="capitalize">
+                          {rec.status.replace('_', ' ')}
+                        </Badge>
                         <Badge variant="default" className="capitalize">
                           {rec.category.replace('_', ' ')}
                         </Badge>
                       </div>
                       <CardTitle className="text-lg">{rec.title}</CardTitle>
-                      <p className="text-sm text-slate-600 dark:text-slate-300">{rec.description}</p>
+                      <p className="text-sm text-[#777D85] dark:text-slate-300">{rec.description}</p>
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -166,7 +185,7 @@ export function RecommendationsPage() {
                         </Button>
                       )}
                       {rec.status !== 'completed' ? (
-                        <Button size="sm" onClick={() => handleStatusChange(rec._id, 'completed')}>
+                        <Button size="sm" variant="navy" onClick={() => handleStatusChange(rec._id, 'completed')}>
                           <CheckCircle2 className="h-3.5 w-3.5" /> Mark Completed
                         </Button>
                       ) : (
@@ -182,34 +201,39 @@ export function RecommendationsPage() {
                   </CardHeader>
 
                   <CardContent>
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4 pt-1">
-                      <div className="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/60">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+                      <div className="rounded-2xl border border-[#EFEFEF] bg-[#FAFAFA] p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA1A8]">
                           Problem Identified
                         </p>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                        <p className="mt-1 text-xs leading-relaxed text-[#17191D] dark:text-slate-200">
                           {rec.problemIdentified}
                         </p>
                       </div>
-                      <div className="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/60">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Why It Matters</p>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
-                          {rec.whyItMatters}
+
+                      <div className="rounded-2xl border border-[#DCE5FB] bg-[#E5EDFF]/55 p-3.5 dark:border-[#4267E8]/30 dark:bg-[#4267E8]/10">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#3254CE] dark:text-blue-400">
+                          Suggested Action
                         </p>
-                      </div>
-                      <div className="rounded-xl bg-blue-50/70 p-3.5 dark:bg-blue-950/30">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                          Recommended Action
-                        </p>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-800 dark:text-slate-200">
+                        <p className="mt-1 text-xs leading-relaxed text-[#17191D] dark:text-slate-200">
                           {rec.recommendedAction}
                         </p>
                       </div>
-                      <div className="rounded-xl bg-emerald-50/70 p-3.5 dark:bg-emerald-950/30">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+
+                      <div className="rounded-2xl border border-[#EFEFEF] bg-[#FAFAFA] p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA1A8]">
+                          Explanation
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-[#5B6068] dark:text-slate-300">
+                          {rec.whyItMatters}
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl border border-[#CBEAD8] bg-[#E1F3E9]/60 p-3.5 dark:border-[#29A66F]/30 dark:bg-[#29A66F]/10">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1E8657] dark:text-[#6EE0AA]">
                           Expected Benefit
                         </p>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-800 dark:text-slate-200">
+                        <p className="mt-1 text-xs leading-relaxed text-[#17191D] dark:text-slate-200">
                           {rec.expectedBenefit}
                         </p>
                       </div>
@@ -220,6 +244,8 @@ export function RecommendationsPage() {
             })}
           </div>
         )}
+
+        <DisclaimerBanner text="Recommendations highlight healthy credit behaviors based on your inputs. No specific point increase or guaranteed score outcome is promised." />
       </div>
     </AppShell>
   );

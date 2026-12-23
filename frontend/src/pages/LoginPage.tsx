@@ -3,11 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ShieldCheck, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { authService } from '@/services/authService';
 import { getApiErrorMessage } from '@/services/api';
+import { CreditBoostLogo } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
@@ -62,20 +63,17 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12 dark:bg-[#070d1a]">
+    <div className="min-h-screen flex items-center justify-center bg-[#F1F2F1] px-4 py-12 dark:bg-[#0D1017]">
       <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <Link to="/" className="inline-flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <span className="text-2xl font-extrabold text-[#0B1D3A] dark:text-white">CreditBoost</span>
+        <div className="flex justify-center">
+          <Link to="/">
+            <CreditBoostLogo />
           </Link>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Sign in to your account</CardTitle>
+            <CardTitle className="text-xl">Sign in to your account</CardTitle>
             <CardDescription>Access your simulated credit health dashboard and action plan.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -83,37 +81,37 @@ export function LoginPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email Address</Label>
                 <Input id="email" type="email" placeholder="you@example.com" {...register('email')} />
-                {errors.email && <p className="text-xs text-rose-600">{errors.email.message}</p>}
+                {errors.email && <p className="text-xs text-[#E16B79]">{errors.email.message}</p>}
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="password">Password</Label>
                 <Input id="password" type="password" placeholder="••••••••" {...register('password')} />
-                {errors.password && <p className="text-xs text-rose-600">{errors.password.message}</p>}
+                {errors.password && <p className="text-xs text-[#E16B79]">{errors.password.message}</p>}
               </div>
 
-              <Button type="submit" className="w-full" disabled={submitting}>
+              <Button type="submit" variant="navy" className="w-full" disabled={submitting}>
                 {submitting ? 'Signing in...' : 'Sign In'}
               </Button>
             </form>
 
             <div className="relative py-1">
               <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-slate-200 dark:border-slate-800" />
+                <span className="w-full border-t border-[#EFEFEF] dark:border-slate-800" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-slate-400 dark:bg-slate-900">or try instantly</span>
+                <span className="bg-white px-2 text-[#9BA1A8] dark:bg-[#151922]">or try instantly</span>
               </div>
             </div>
 
-            <div className="rounded-xl border border-blue-200/70 bg-blue-50/70 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/30 space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-blue-900 dark:text-blue-200">Demo Account Credentials</span>
-                <span className="font-mono text-blue-700 dark:text-blue-300">demo@creditboost.app / Demo@1234</span>
+            <div className="rounded-2xl border border-[#DCE5FB] bg-[#E5EDFF]/60 p-3.5 dark:border-[#4267E8]/30 dark:bg-[#4267E8]/10 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                <span className="font-semibold text-[#17191D] dark:text-blue-200">Demo Credentials</span>
+                <span className="font-mono text-[#3254CE] dark:text-blue-300">demo@creditboost.app / Demo@1234</span>
               </div>
               <Button
                 type="button"
-                variant="navy"
+                variant="primary"
                 className="w-full"
                 onClick={handleDemoLogin}
                 disabled={demoLoading}
@@ -123,9 +121,9 @@ export function LoginPage() {
               </Button>
             </div>
 
-            <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-center text-sm text-[#777D85]">
               New to CreditBoost?{' '}
-              <Link to="/register" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">
+              <Link to="/register" className="font-semibold text-[#4267E8] hover:underline">
                 Create an account
               </Link>
             </p>

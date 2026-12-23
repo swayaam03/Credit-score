@@ -122,16 +122,17 @@ export function PaymentsPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1D3A] dark:text-white">
-              Payment & EMI Reminder System
+            <h1 className="font-display text-2xl sm:text-[32px] font-bold tracking-tight text-[#17191D] dark:text-white">
+              Payments
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Track credit card bills and loan EMIs so no due date ever slips through the cracks.
+            <p className="mt-1 text-sm text-[#777D85] dark:text-slate-400">
+              Manage upcoming bills, loan EMIs, overdue obligations, and payment history.
             </p>
           </div>
           <Button
+            variant="navy"
             onClick={() => {
               reset({
                 title: '',
@@ -144,45 +145,53 @@ export function PaymentsPage() {
               setModalOpen(true);
             }}
           >
-            <Plus className="h-4 w-4" /> Add Payment Reminder
+            <Plus className="h-4 w-4" /> Add Payment
           </Button>
         </div>
 
-        {/* Summary Cards */}
+        {/* Summary KPI Strip */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
-            { label: 'Overdue', count: summary.overdue, icon: AlertCircle, color: 'text-rose-600' },
-            { label: 'Due Soon (≤5d)', count: summary.dueSoon, icon: Clock, color: 'text-amber-600' },
-            { label: 'Upcoming', count: summary.upcoming, icon: CalendarClock, color: 'text-blue-600' },
-            { label: 'Paid', count: summary.paid, icon: CheckCircle2, color: 'text-emerald-600' },
-          ].map(({ label, count, icon: Icon, color }) => (
-            <Card key={label} className="p-4 flex items-center justify-between">
+            { label: 'Overdue', count: summary.overdue, icon: AlertCircle, tone: 'bg-[#F9E6EE] text-[#C24557]' },
+            { label: 'Due Soon (≤5d)', count: summary.dueSoon, icon: Clock, tone: 'bg-[#FBE9D8] text-[#B4731E]' },
+            { label: 'Upcoming', count: summary.upcoming, icon: CalendarClock, tone: 'bg-[#E5EDFF] text-[#3254CE]' },
+            { label: 'Paid', count: summary.paid, icon: CheckCircle2, tone: 'bg-[#E1F3E9] text-[#1E8657]' },
+          ].map(({ label, count, icon: Icon, tone }) => (
+            <Card key={label} hoverable className="p-5 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
-                <p className={`mt-1 text-2xl font-extrabold ${color}`}>{count}</p>
+                <p className="text-xs font-medium text-[#777D85] dark:text-slate-400">{label}</p>
+                <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-[#17191D] dark:text-white">
+                  {count}
+                </p>
               </div>
-              <Icon className={`h-6 w-6 ${color} opacity-80`} />
+              <div className={`flex h-10 w-10 items-center justify-center rounded-2xl ${tone}`}>
+                <Icon className="h-5 w-5" />
+              </div>
             </Card>
           ))}
         </div>
 
-        {/* Filter Tabs */}
-        <div className="flex flex-wrap gap-2">
+        {/* Filter Pill Group */}
+        <div className="inline-flex flex-wrap gap-1 rounded-full border border-[#E8E9E8] bg-white p-1 dark:border-slate-800 dark:bg-[#151922]">
           {[
             { val: 'all', label: 'All Payments' },
-            { val: 'overdue', label: 'Overdue' },
-            { val: 'due_soon', label: 'Due Soon' },
             { val: 'upcoming', label: 'Upcoming' },
-            { val: 'paid', label: 'Payment History (Paid)' },
+            { val: 'due_soon', label: 'Due Soon' },
+            { val: 'overdue', label: 'Overdue' },
+            { val: 'paid', label: 'Payment History' },
           ].map((tab) => (
-            <Button
+            <button
               key={tab.val}
-              size="sm"
-              variant={statusFilter === tab.val ? 'navy' : 'outline'}
+              type="button"
               onClick={() => setStatusFilter(tab.val)}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                statusFilter === tab.val
+                  ? 'bg-[#17191D] text-white dark:bg-white dark:text-[#17191D]'
+                  : 'text-[#777D85] hover:text-[#17191D] dark:text-slate-400'
+              }`}
             >
               {tab.label}
-            </Button>
+            </button>
           ))}
         </div>
 
@@ -200,46 +209,106 @@ export function PaymentsPage() {
             }
           />
         ) : (
-          <div className="space-y-3">
-            {payments.map((pay) => (
-              <Card
-                key={pay._id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {statusBadge(pay.effectiveStatus)}
-                    <Badge variant="default">{formatPaymentType(pay.paymentType)}</Badge>
-                    {typeof pay.accountId === 'object' && pay.accountId?.lenderName && (
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        · {pay.accountId.lenderName}
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">{pay.title}</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Due Date: <strong className="text-slate-700 dark:text-slate-300">{formatDate(pay.dueDate)}</strong>
-                    {pay.paidDate && ` · Paid on ${formatDate(pay.paidDate)}`}
-                    {pay.notes && ` · ${pay.notes}`}
-                  </p>
-                </div>
+          <Card className="overflow-hidden">
+            {/* Desktop Clean Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#EFEFEF] bg-[#FAFAFA] text-[11px] font-semibold uppercase tracking-wider text-[#9BA1A8] dark:border-slate-800 dark:bg-slate-900/40">
+                    <th className="py-3.5 pl-6 pr-4">Payment / Lender</th>
+                    <th className="py-3.5 px-4">Type</th>
+                    <th className="py-3.5 px-4">Due Date</th>
+                    <th className="py-3.5 px-4">Amount</th>
+                    <th className="py-3.5 px-4">Status</th>
+                    <th className="py-3.5 pl-4 pr-6 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EFEFEF] dark:divide-slate-800">
+                  {payments.map((pay) => (
+                    <tr
+                      key={pay._id}
+                      className="transition hover:bg-[#FAFAFA] dark:hover:bg-slate-800/30"
+                    >
+                      <td className="py-4 pl-6 pr-4">
+                        <p className="font-semibold text-[#17191D] dark:text-white">{pay.title}</p>
+                        <p className="text-xs text-[#777D85]">
+                          {typeof pay.accountId === 'object' && pay.accountId?.lenderName
+                            ? pay.accountId.lenderName
+                            : 'General obligation'}
+                          {pay.notes ? ` · ${pay.notes}` : ''}
+                        </p>
+                      </td>
+                      <td className="py-4 px-4">
+                        <Badge variant="default">{formatPaymentType(pay.paymentType)}</Badge>
+                      </td>
+                      <td className="py-4 px-4 text-xs text-[#777D85] tabular-nums">
+                        <span className="font-medium text-[#17191D] dark:text-slate-200">
+                          {formatDate(pay.dueDate)}
+                        </span>
+                        {pay.paidDate && (
+                          <span className="block text-[11px] text-[#29A66F]">
+                            Paid {formatDate(pay.paidDate)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-4 px-4 font-bold tabular-nums text-[#17191D] dark:text-white">
+                        {formatCurrency(pay.amount)}
+                      </td>
+                      <td className="py-4 px-4">{statusBadge(pay.effectiveStatus)}</td>
+                      <td className="py-4 pl-4 pr-6 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          {pay.effectiveStatus !== 'paid' && (
+                            <Button size="sm" variant="outline" onClick={() => handleMarkPaid(pay._id)}>
+                              <CheckCircle2 className="h-3.5 w-3.5 text-[#29A66F]" /> Mark Paid
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDelete(pay._id)}
+                            title="Delete payment"
+                          >
+                            <Trash2 className="h-4 w-4 text-[#E16B79]" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                  <span className="text-lg font-extrabold text-slate-900 dark:text-white">
-                    {formatCurrency(pay.amount)}
-                  </span>
-                  {pay.effectiveStatus !== 'paid' && (
-                    <Button size="sm" onClick={() => handleMarkPaid(pay._id)}>
-                      <CheckCircle2 className="h-4 w-4" /> Mark Paid
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-[#EFEFEF] dark:divide-slate-800">
+              {payments.map((pay) => (
+                <div key={pay._id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        {statusBadge(pay.effectiveStatus)}
+                        <Badge variant="default">{formatPaymentType(pay.paymentType)}</Badge>
+                      </div>
+                      <p className="mt-1.5 font-semibold text-[#17191D] dark:text-white">{pay.title}</p>
+                      <p className="text-xs text-[#777D85]">Due {formatDate(pay.dueDate)}</p>
+                    </div>
+                    <span className="font-bold tabular-nums text-[#17191D] dark:text-white">
+                      {formatCurrency(pay.amount)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    {pay.effectiveStatus !== 'paid' && (
+                      <Button size="sm" variant="outline" onClick={() => handleMarkPaid(pay._id)}>
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#29A66F]" /> Mark Paid
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(pay._id)} title="Delete payment">
+                      <Trash2 className="h-4 w-4 text-[#E16B79]" />
                     </Button>
-                  )}
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(pay._id)} title="Delete payment">
-                    <Trash2 className="h-4 w-4 text-rose-500" />
-                  </Button>
+                  </div>
                 </div>
-              </Card>
-            ))}
-          </div>
+              ))}
+            </div>
+          </Card>
         )}
 
         <Modal
@@ -252,7 +321,7 @@ export function PaymentsPage() {
             <div className="space-y-1.5">
               <Label htmlFor="title">Payment Title</Label>
               <Input id="title" placeholder="e.g. HDFC Regalia Monthly Bill" {...register('title')} />
-              {errors.title && <p className="text-xs text-rose-600">{errors.title.message}</p>}
+              {errors.title && <p className="text-xs text-[#E16B79]">{errors.title.message}</p>}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -279,7 +348,7 @@ export function PaymentsPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="amount">Amount (₹)</Label>
                 <Input id="amount" type="number" min={1} {...register('amount')} />
-                {errors.amount && <p className="text-xs text-rose-600">{errors.amount.message}</p>}
+                {errors.amount && <p className="text-xs text-[#E16B79]">{errors.amount.message}</p>}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="dueDate">Due Date</Label>
@@ -296,7 +365,7 @@ export function PaymentsPage() {
               <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting}>
+              <Button type="submit" variant="navy" disabled={submitting}>
                 {submitting ? 'Saving...' : 'Schedule Payment'}
               </Button>
             </div>

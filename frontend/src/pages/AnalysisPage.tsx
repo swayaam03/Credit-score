@@ -121,48 +121,61 @@ export function AnalysisPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1D3A] dark:text-white">
-              Intelligent Credit Score Analysis
+            <h1 className="font-display text-2xl sm:text-[32px] font-bold tracking-tight text-[#17191D] dark:text-white">
+              Credit Health Analysis
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Transparent factor-by-factor breakdown of what helps or hurts your simulated score.
+            <p className="mt-1 text-sm text-[#777D85] dark:text-slate-400">
+              Transparent factor-by-factor breakdown and configurable illustrative scoring weights.
             </p>
           </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-3 rounded-[20px] border border-[#E8E9E8] bg-white px-5 py-3 shadow-2xs dark:border-slate-800 dark:bg-[#151922]">
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-slate-400">Simulated Score</p>
-              <p className="text-xl font-extrabold text-blue-600 dark:text-blue-400">
-                {score} <span className="text-xs font-semibold text-slate-500">({category})</span>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9BA1A8]">Simulated Score</p>
+              <p className="font-display text-2xl font-extrabold tabular-nums text-[#4267E8]">
+                {score} <span className="text-xs font-semibold text-[#777D85]">({category})</span>
               </p>
             </div>
           </div>
         </div>
 
-        <DisclaimerBanner text={methodologyNote} />
-
         {/* Chart & Configurable Model Weights */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <Card className="lg:col-span-7">
             <CardHeader>
-              <CardTitle>Factor Score vs. Weighted Contribution</CardTitle>
-              <CardDescription>Each factor is scored 0–100 and weighted according to the illustrative model</CardDescription>
+              <CardTitle>Factor Health vs. Weighted Contribution</CardTitle>
+              <CardDescription>
+                Each factor is scored 0–100 and weighted according to your model configuration
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={factors} margin={{ top: 10, right: 12, left: -12, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748b' }} interval={0} />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: '#64748b' }} />
-                    <Tooltip contentStyle={{ borderRadius: '12px', fontSize: '12px' }} />
-                    <Bar dataKey="normalizedScore" name="Factor Health (0–100)" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                  <BarChart data={factors} margin={{ top: 10, right: 12, left: -16, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#EFEFEF" vertical={false} />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fontSize: 11, fill: '#777D85' }}
+                      axisLine={false}
+                      tickLine={false}
+                      interval={0}
+                    />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#9BA1A8' }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: '14px',
+                        border: '1px solid #E8E9E8',
+                        boxShadow: '0 8px 24px -8px rgba(23,25,29,0.12)',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Bar dataKey="normalizedScore" name="Factor Health (0–100)" fill="#4267E8" radius={[8, 8, 4, 4]} />
                     <Bar
                       dataKey="weightedContribution"
                       name="Weighted Pts Contribution"
-                      fill="#0B1D3A"
-                      radius={[6, 6, 0, 0]}
+                      fill="#17191D"
+                      radius={[8, 8, 4, 4]}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -172,20 +185,20 @@ export function AnalysisPage() {
 
           <Card className="lg:col-span-5">
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2">
-                  <Sliders className="h-4 w-4 text-blue-600" />
-                  Transparent Model Configuration
+                  <Sliders className="h-4 w-4 text-[#4267E8]" />
+                  Model Configuration
                 </CardTitle>
                 <Badge variant={Math.abs(weightTotal - 100) < 0.01 ? 'success' : 'danger'}>
                   Total: {weightTotal}%
                 </Badge>
               </div>
               <CardDescription>
-                Adjust illustrative weights (must total 100%) to explore how different priorities change the simulated score.
+                Adjust illustrative weights (must total 100%) to explore factor sensitivity.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3.5">
               {(
                 [
                   ['paymentHistory', 'Payment History (%)'],
@@ -196,12 +209,14 @@ export function AnalysisPage() {
                 ] as const
               ).map(([key, label]) => (
                 <div key={key} className="flex items-center justify-between gap-4">
-                  <Label className="flex-1">{label}</Label>
+                  <Label className="flex-1 text-xs sm:text-sm font-medium text-[#17191D] dark:text-slate-200">
+                    {label}
+                  </Label>
                   <Input
                     type="number"
                     min={0}
                     max={100}
-                    className="w-24 text-right"
+                    className="w-24 text-right tabular-nums"
                     value={weights[key]}
                     onChange={(e) =>
                       setWeights((prev) => ({ ...prev, [key]: Math.max(0, Math.min(100, Number(e.target.value))) }))
@@ -211,7 +226,12 @@ export function AnalysisPage() {
               ))}
 
               <div className="flex items-center gap-2 pt-2">
-                <Button onClick={handleSaveWeights} disabled={savingWeights || Math.abs(weightTotal - 100) > 0.01} className="flex-1">
+                <Button
+                  variant="navy"
+                  onClick={handleSaveWeights}
+                  disabled={savingWeights || Math.abs(weightTotal - 100) > 0.01}
+                  className="flex-1"
+                >
                   {savingWeights ? 'Applying...' : 'Apply Weights'}
                 </Button>
                 <Button variant="outline" onClick={handleResetWeights} disabled={savingWeights}>
@@ -219,8 +239,10 @@ export function AnalysisPage() {
                 </Button>
               </div>
 
-              <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-2">
-                <Label htmlFor="inquiriesInput">Recent Hard Credit Inquiries (12 Months)</Label>
+              <div className="border-t border-[#EFEFEF] dark:border-slate-800 pt-4 space-y-2">
+                <Label htmlFor="inquiriesInput" className="text-xs font-medium text-[#777D85]">
+                  Recent Hard Credit Inquiries (12 Months)
+                </Label>
                 <div className="flex items-center gap-2">
                   <Input
                     id="inquiriesInput"
@@ -230,7 +252,7 @@ export function AnalysisPage() {
                     value={inquiries}
                     onChange={(e) => setInquiries(Math.max(0, Number(e.target.value)))}
                   />
-                  <Button variant="secondary" onClick={handleSaveInquiries} disabled={savingInquiries}>
+                  <Button variant="outline" onClick={handleSaveInquiries} disabled={savingInquiries}>
                     {savingInquiries ? 'Saving...' : 'Update'}
                   </Button>
                 </div>
@@ -240,41 +262,45 @@ export function AnalysisPage() {
         </div>
 
         {/* Detailed 5 Factor Cards */}
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           {factors.map((factor) => {
             const impactVariant =
               factor.impact === 'Helping' ? 'success' : factor.impact === 'Neutral' ? 'warning' : 'danger';
             const barClass =
               factor.impact === 'Helping'
-                ? 'bg-emerald-500'
+                ? 'bg-[#29A66F]'
                 : factor.impact === 'Neutral'
-                  ? 'bg-amber-500'
-                  : 'bg-rose-500';
+                  ? 'bg-[#E6A447]'
+                  : 'bg-[#E16B79]';
             return (
-              <Card key={factor.key} className="p-5 sm:p-6">
+              <Card key={factor.key} hoverable className="p-5 sm:p-6">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="space-y-1.5 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-lg font-bold text-slate-900 dark:text-white">{factor.label}</h3>
+                      <h3 className="text-base sm:text-lg font-bold text-[#17191D] dark:text-white">
+                        {factor.label}
+                      </h3>
                       <Badge variant={impactVariant}>{factor.impact} You</Badge>
                       <Badge variant="default">Status: {factor.status}</Badge>
-                      <Badge variant="blue">Model Weight: {factor.weight}%</Badge>
+                      <Badge variant="blue">Weight: {factor.weight}%</Badge>
                     </div>
-                    <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{factor.metricDisplay}</p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">{factor.explanation}</p>
-                    <p className="text-xs font-medium text-blue-700 dark:text-blue-300 pt-1">
+                    <p className="text-sm font-semibold text-[#17191D] dark:text-slate-200 tabular-nums">
+                      {factor.metricDisplay}
+                    </p>
+                    <p className="text-xs sm:text-sm text-[#777D85] dark:text-slate-400">{factor.explanation}</p>
+                    <p className="text-xs font-medium text-[#4267E8] pt-1">
                       Actionable Tip: {factor.suggestion}
                     </p>
                   </div>
 
-                  <div className="w-full md:w-56 shrink-0 space-y-2 rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60">
+                  <div className="w-full md:w-56 shrink-0 space-y-2 rounded-2xl border border-[#EFEFEF] bg-[#FAFAFA] p-4 dark:border-slate-800 dark:bg-slate-900/50">
                     <div className="flex justify-between text-xs font-semibold">
-                      <span className="text-slate-500 dark:text-slate-400">Factor Health</span>
-                      <span className="text-slate-900 dark:text-white">{factor.normalizedScore} / 100</span>
+                      <span className="text-[#777D85]">Factor Health</span>
+                      <span className="tabular-nums text-[#17191D] dark:text-white">{factor.normalizedScore} / 100</span>
                     </div>
                     <Progress value={factor.normalizedScore} barClassName={barClass} />
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Weighted Contribution: <strong className="text-slate-800 dark:text-slate-200">{factor.weightedContribution}</strong> / {factor.weight} pts
+                    <p className="text-[11px] text-[#777D85] tabular-nums">
+                      Contribution: <strong className="text-[#17191D] dark:text-slate-200">{factor.weightedContribution}</strong> / {factor.weight} pts
                     </p>
                   </div>
                 </div>
@@ -282,6 +308,8 @@ export function AnalysisPage() {
             );
           })}
         </div>
+
+        <DisclaimerBanner text={methodologyNote} />
       </div>
     </AppShell>
   );

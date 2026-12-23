@@ -3,27 +3,27 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/utilities/cn';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4267E8]/40 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none',
   {
     variants: {
       variant: {
         primary:
-          'bg-blue-600 text-white shadow-sm hover:bg-blue-700 active:scale-[0.99] dark:bg-blue-500 dark:hover:bg-blue-600',
+          'bg-[#4267E8] text-white shadow-xs hover:bg-[#3557D2] active:scale-[0.98]',
         navy:
-          'bg-[#0B1D3A] text-white shadow-sm hover:bg-[#132c54] active:scale-[0.99] dark:bg-slate-800 dark:hover:bg-slate-700',
+          'bg-[#17191D] text-white shadow-xs hover:bg-[#2A2D34] active:scale-[0.98] dark:bg-white dark:text-[#17191D] dark:hover:bg-slate-200',
         secondary:
-          'bg-slate-100 text-slate-900 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
+          'bg-[#F3F4F3] text-[#17191D] hover:bg-[#E8EAE8] dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
         outline:
-          'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
+          'border border-[#E8E9E8] bg-white text-[#17191D] shadow-2xs hover:bg-[#F8F9F8] hover:border-[#D9DBD9] dark:border-slate-700 dark:bg-[#1A1F2B] dark:text-slate-200 dark:hover:bg-slate-800',
         ghost:
-          'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
+          'text-[#777D85] hover:bg-[#F1F2F1] hover:text-[#17191D] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
         danger:
-          'bg-rose-600 text-white hover:bg-rose-700 shadow-sm',
+          'bg-[#E16B79] text-white hover:bg-[#CC5866] shadow-xs',
       },
       size: {
-        sm: 'h-8 px-3 text-xs',
-        md: 'h-10 px-4',
-        lg: 'h-11 px-6 text-base',
+        sm: 'h-8 px-3.5 text-xs',
+        md: 'h-10 px-4.5',
+        lg: 'h-11 px-6 text-sm',
         icon: 'h-9 w-9 p-0',
       },
     },

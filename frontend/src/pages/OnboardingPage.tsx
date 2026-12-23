@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { HelpCircle, Lock, ShieldCheck } from 'lucide-react';
+import { HelpCircle, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { authService } from '@/services/authService';
 import { getApiErrorMessage } from '@/services/api';
+import { CreditBoostLogo } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
@@ -32,8 +33,8 @@ type OnboardingForm = z.infer<typeof onboardingSchema>;
 
 function FieldReason({ text }: { text: string }) {
   return (
-    <p className="flex items-start gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-      <HelpCircle className="mt-0.5 h-3 w-3 shrink-0 text-blue-500" />
+    <p className="flex items-start gap-1.5 text-[11px] text-[#777D85] leading-snug">
+      <HelpCircle className="mt-0.5 h-3 w-3 shrink-0 text-[#4267E8]" />
       <span>{text}</span>
     </p>
   );
@@ -80,26 +81,22 @@ export function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-[#070d1a]">
+    <div className="min-h-screen bg-[#F1F2F1] px-4 py-10 dark:bg-[#0D1017]">
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-extrabold text-[#0B1D3A] dark:text-white">
-                Personalize Your CreditBoost Profile
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Takes less than 60 seconds — transparent explanations for every field
-              </p>
-            </div>
+          <div className="space-y-1">
+            <CreditBoostLogo />
+            <h1 className="pt-2 font-display text-2xl font-bold text-[#17191D] dark:text-white">
+              Personalize Your CreditBoost Profile
+            </h1>
+            <p className="text-xs text-[#777D85]">
+              Takes less than 60 seconds — transparent explanations for every field
+            </p>
           </div>
         </div>
 
-        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <div className="flex items-start gap-3 rounded-[20px] border border-[#CBEAD8] bg-[#E1F3E9]/70 p-4 text-xs text-[#1E8657] dark:border-[#29A66F]/30 dark:bg-[#29A66F]/10 dark:text-emerald-200">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#29A66F]" />
           <div>
             <p className="font-bold">Privacy & Security Guarantee</p>
             <p className="mt-0.5 leading-relaxed">
@@ -123,21 +120,21 @@ export function OnboardingPage() {
                   <Label htmlFor="name">Full Name</Label>
                   <Input id="name" {...register('name')} />
                   <FieldReason text="Used to personalize your dashboard and educational PDF credit report." />
-                  {errors.name && <p className="text-xs text-rose-600">{errors.name.message}</p>}
+                  {errors.name && <p className="text-xs text-[#E16B79]">{errors.name.message}</p>}
                 </div>
 
                 <div className="space-y-1.5">
                   <Label htmlFor="email">Email Address</Label>
                   <Input id="email" type="email" {...register('email')} />
                   <FieldReason text="Used for account identification and payment alert preferences." />
-                  {errors.email && <p className="text-xs text-rose-600">{errors.email.message}</p>}
+                  {errors.email && <p className="text-xs text-[#E16B79]">{errors.email.message}</p>}
                 </div>
 
                 <div className="space-y-1.5">
                   <Label htmlFor="monthlyIncome">Monthly Income (₹)</Label>
                   <Input id="monthlyIncome" type="number" min={0} {...register('monthlyIncome')} />
                   <FieldReason text="Helps assess whether your monthly EMI obligations fit comfortably within cash flow." />
-                  {errors.monthlyIncome && <p className="text-xs text-rose-600">{errors.monthlyIncome.message}</p>}
+                  {errors.monthlyIncome && <p className="text-xs text-[#E16B79]">{errors.monthlyIncome.message}</p>}
                 </div>
 
                 <div className="space-y-1.5">
@@ -197,7 +194,7 @@ export function OnboardingPage() {
               </div>
 
               <div className="flex justify-end pt-2">
-                <Button type="submit" size="lg" disabled={submitting}>
+                <Button type="submit" size="lg" variant="navy" disabled={submitting}>
                   {submitting ? 'Building Your Dashboard...' : 'Complete Setup & Open Dashboard'}
                 </Button>
               </div>

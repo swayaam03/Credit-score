@@ -9,9 +9,9 @@ interface ProgressProps {
 export function Progress({ value, className, barClassName }: ProgressProps) {
   const clamped = Math.max(0, Math.min(100, value));
   return (
-    <div className={cn('h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800', className)}>
+    <div className={cn('h-2 w-full overflow-hidden rounded-full bg-[#EFEFEF] dark:bg-slate-800', className)}>
       <div
-        className={cn('h-full rounded-full transition-all duration-500 bg-blue-600', barClassName)}
+        className={cn('h-full rounded-full transition-all duration-500 bg-[#4267E8]', barClassName)}
         style={{ width: `${clamped}%` }}
       />
     </div>

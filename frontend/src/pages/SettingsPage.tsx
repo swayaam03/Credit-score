@@ -69,10 +69,10 @@ export function SettingsPage() {
     <AppShell>
       <div className="max-w-3xl space-y-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1D3A] dark:text-white">
+          <h1 className="font-display text-2xl sm:text-[32px] font-bold tracking-tight text-[#17191D] dark:text-white">
             Profile & Preferences
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#777D85] dark:text-slate-400">
             Update your income, employment details, inquiry count, and interface theme.
           </p>
         </div>
@@ -88,7 +88,7 @@ export function SettingsPage() {
                 <div className="space-y-1.5">
                   <Label htmlFor="name">Full Name</Label>
                   <Input id="name" {...register('name')} />
-                  {errors.name && <p className="text-xs text-rose-600">{errors.name.message}</p>}
+                  {errors.name && <p className="text-xs text-[#E16B79]">{errors.name.message}</p>}
                 </div>
 
                 <div className="space-y-1.5">
@@ -119,7 +119,7 @@ export function SettingsPage() {
                 </div>
               </div>
 
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" variant="navy" disabled={saving}>
                 <Save className="h-4 w-4" />
                 {saving ? 'Saving...' : 'Save Profile Changes'}
               </Button>
@@ -130,16 +130,14 @@ export function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Appearance</CardTitle>
-            <CardDescription>Switch between light and dark fintech workspace themes</CardDescription>
+            <CardDescription>Switch between light and dark workspace themes</CardDescription>
           </CardHeader>
           <CardContent className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              <p className="text-sm font-semibold text-[#17191D] dark:text-white">
                 Current Theme: <span className="capitalize">{theme} Mode</span>
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Your preference is saved automatically in this browser.
-              </p>
+              <p className="text-xs text-[#777D85]">Your preference is saved automatically in this browser.</p>
             </div>
             <Button variant="outline" onClick={toggleTheme}>
               {theme === 'light' ? (

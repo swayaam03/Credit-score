@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { AlertTriangle, Calculator, CreditCard, Edit3, Plus, Search, Trash2 } from 'lucide-react';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { toast } from 'sonner';
 import { accountService } from '@/services/accountService';
 import { getApiErrorMessage } from '@/services/api';
@@ -80,6 +81,7 @@ export function UtilizationPage() {
     () => revolvingAccounts.reduce((sum, a) => sum + Number(a.outstandingBalance || 0), 0),
     [revolvingAccounts]
   );
+  const availableCredit = Math.max(0, totalLimit - totalBalance);
   const overallUtilization = totalLimit > 0 ? Number(((totalBalance / totalLimit) * 100).toFixed(1)) : 0;
 
   useEffect(() => {
@@ -91,6 +93,11 @@ export function UtilizationPage() {
   const simulatedBalance = Math.max(0, Number(simulatedBalanceInput || 0));
   const simulatedUtilization = totalLimit > 0 ? Number(((simulatedBalance / totalLimit) * 100).toFixed(1)) : 0;
   const recommended30Target = Math.floor(totalLimit * 0.3);
+
+  const donutData = [
+    { name: 'Used Credit', value: Math.max(0, totalBalance), color: overallUtilization > 30 ? '#E16B79' : '#4267E8' },
+    { name: 'Available Credit', value: Math.max(1, availableCredit), color: '#E1F3E9' },
+  ];
 
   const filteredAccounts = useMemo(() => {
     return accounts.filter((acc) => {
@@ -179,82 +186,106 @@ export function UtilizationPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1D3A] dark:text-white">
-              Credit Utilization & Account Tracker
+            <h1 className="font-display text-2xl sm:text-[32px] font-bold tracking-tight text-[#17191D] dark:text-white">
+              My Accounts & Utilization
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Manage credit cards and loans, monitor per-card utilization, and simulate payoff targets.
+            <p className="mt-1 text-sm text-[#777D85] dark:text-slate-400">
+              Manage credit cards and loans, monitor per-account utilization, and simulate payoff targets.
             </p>
           </div>
-          <Button onClick={openAddModal}>
+          <Button variant="navy" onClick={openAddModal}>
             <Plus className="h-4 w-4" /> Add Credit Account
           </Button>
         </div>
 
-        {/* High Utilization Warning */}
+        {/* High Utilization Alert */}
         {overallUtilization > 30 && (
-          <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/35 dark:text-rose-200">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
+          <div className="flex items-start gap-3 rounded-[18px] border border-[#F2CFD9] bg-[#F9E6EE]/70 p-4 text-sm text-[#7F2432] dark:border-[#E16B79]/30 dark:bg-[#E16B79]/10 dark:text-rose-200">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#C24557]" />
             <div>
               <p className="font-bold">High Credit Utilization Alert ({overallUtilization}%)</p>
               <p className="mt-0.5 text-xs sm:text-sm">
                 Your revolving balances exceed the recommended 30% benchmark. Paying down{' '}
-                <strong>{formatCurrency(Math.max(0, totalBalance - recommended30Target))}</strong> brings overall
-                utilization down to 30%.
+                <strong className="tabular-nums">{formatCurrency(Math.max(0, totalBalance - recommended30Target))}</strong>{' '}
+                brings overall utilization down to 30%.
               </p>
             </div>
           </div>
         )}
 
         {/* Utilization Summary + Interactive Simulator */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <Card className="lg:col-span-6">
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Overall Revolving Utilization</CardTitle>
-                <Badge
-                  variant={overallUtilization <= 10 ? 'success' : overallUtilization <= 30 ? 'blue' : 'danger'}
-                >
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle>Revolving Utilization Overview</CardTitle>
+                <Badge variant={overallUtilization <= 10 ? 'success' : overallUtilization <= 30 ? 'blue' : 'danger'}>
                   {overallUtilization <= 30 ? 'Healthy Zone' : 'Above 30% Target'}
                 </Badge>
               </div>
               <CardDescription>
-                Formula: (Total Revolving Balance / Total Credit Limit) × 100
+                Formula: (Total Revolving Balance ÷ Total Credit Limit) × 100
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-baseline justify-between">
-                <span className="text-4xl font-extrabold text-slate-900 dark:text-white">
-                  {overallUtilization}%
-                </span>
-                <span className="text-sm text-slate-500 dark:text-slate-400">
-                  {formatCurrency(totalBalance)} / {formatCurrency(totalLimit)}
-                </span>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <span className="font-display text-4xl font-extrabold tabular-nums text-[#17191D] dark:text-white">
+                    {overallUtilization}%
+                  </span>
+                  <p className="mt-1 text-xs text-[#777D85] tabular-nums">
+                    {formatCurrency(totalBalance)} used of {formatCurrency(totalLimit)} · Available:{' '}
+                    <strong className="text-[#17191D] dark:text-slate-200">{formatCurrency(availableCredit)}</strong>
+                  </p>
+                </div>
+                <div className="h-20 w-20 shrink-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={donutData}
+                        dataKey="value"
+                        innerRadius={24}
+                        outerRadius={36}
+                        paddingAngle={3}
+                        strokeWidth={0}
+                      >
+                        {donutData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(v) => formatCurrency(Number(v))} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
-              <Progress
-                value={Math.min(100, overallUtilization)}
-                barClassName={
-                  overallUtilization <= 30
-                    ? 'bg-emerald-500'
-                    : overallUtilization <= 50
-                      ? 'bg-amber-500'
-                      : 'bg-rose-500'
-                }
-              />
-              <div className="grid grid-cols-3 gap-2 pt-2 text-center text-xs">
-                <div className="rounded-xl bg-emerald-50 p-2.5 dark:bg-emerald-950/30">
-                  <p className="font-bold text-emerald-700 dark:text-emerald-300">0–10%</p>
-                  <p className="text-slate-500 dark:text-slate-400">Optimal</p>
+
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F1F2F1] dark:bg-slate-800">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    overallUtilization <= 30
+                      ? 'bg-stripe-green'
+                      : overallUtilization <= 50
+                        ? 'bg-stripe-amber'
+                        : 'bg-stripe-pink'
+                  }`}
+                  style={{ width: `${Math.min(100, overallUtilization)}%` }}
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5 pt-1 text-center text-xs">
+                <div className="rounded-2xl bg-[#E1F3E9]/70 p-2.5 dark:bg-[#29A66F]/15">
+                  <p className="font-bold text-[#1E8657] dark:text-[#6EE0AA]">0–10%</p>
+                  <p className="text-[#777D85]">Optimal</p>
                 </div>
-                <div className="rounded-xl bg-blue-50 p-2.5 dark:bg-blue-950/30">
-                  <p className="font-bold text-blue-700 dark:text-blue-300">11–30%</p>
-                  <p className="text-slate-500 dark:text-slate-400">Good</p>
+                <div className="rounded-2xl bg-[#E5EDFF]/70 p-2.5 dark:bg-[#4267E8]/15">
+                  <p className="font-bold text-[#3254CE] dark:text-[#9BB5FF]">11–30%</p>
+                  <p className="text-[#777D85]">Good</p>
                 </div>
-                <div className="rounded-xl bg-rose-50 p-2.5 dark:bg-rose-950/30">
-                  <p className="font-bold text-rose-700 dark:text-rose-300">&gt; 30%</p>
-                  <p className="text-slate-500 dark:text-slate-400">High Usage</p>
+                <div className="rounded-2xl bg-[#F9E6EE]/70 p-2.5 dark:bg-[#E16B79]/15">
+                  <p className="font-bold text-[#C24557] dark:text-[#F49AA5]">&gt; 30%</p>
+                  <p className="text-[#777D85]">High Usage</p>
                 </div>
               </div>
             </CardContent>
@@ -263,17 +294,17 @@ export function UtilizationPage() {
           <Card className="lg:col-span-6">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calculator className="h-4 w-4 text-blue-600" />
+                <Calculator className="h-4 w-4 text-[#4267E8]" />
                 Interactive Target Balance Simulator
               </CardTitle>
               <CardDescription>
-                Enter a target total card balance to preview how your credit utilization ratio changes
+                Adjust your target total balance to compare how your credit utilization changes
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                 <div className="space-y-1.5">
-                  <Label htmlFor="simBalance">Target Total Revolving Balance (₹)</Label>
+                  <Label htmlFor="simBalance">Target Revolving Balance (₹)</Label>
                   <Input
                     id="simBalance"
                     type="number"
@@ -302,45 +333,41 @@ export function UtilizationPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60 space-y-2">
+              <div className="rounded-2xl border border-[#EFEFEF] bg-[#FAFAFA] p-4 dark:border-slate-800 dark:bg-slate-900/50 space-y-2.5">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-600 dark:text-slate-300">Simulated Utilization:</span>
-                  <span className="text-xl font-extrabold text-blue-600 dark:text-blue-400">
+                  <span className="text-[#777D85]">Simulated Utilization</span>
+                  <span className="font-display text-2xl font-extrabold tabular-nums text-[#4267E8]">
                     {simulatedUtilization}%
                   </span>
                 </div>
                 <Progress
                   value={Math.min(100, simulatedUtilization)}
-                  barClassName={simulatedUtilization <= 30 ? 'bg-emerald-500' : 'bg-amber-500'}
+                  barClassName={simulatedUtilization <= 30 ? 'bg-[#29A66F]' : 'bg-[#E6A447]'}
                 />
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#777D85]">
                   {simulatedBalance < totalBalance
                     ? `Paying off ${formatCurrency(totalBalance - simulatedBalance)} reduces your utilization by ${(
                         overallUtilization - simulatedUtilization
                       ).toFixed(1)} percentage points.`
-                    : 'Enter a lower balance than your current balance to see potential utilization improvement.'}
+                    : 'Enter a lower balance than your current total to see potential utilization improvement.'}
                 </p>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Search and Filter Bar */}
+        {/* Search & Type Filter */}
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-3 h-4 w-4 text-[#9BA1A8]" />
             <Input
               placeholder="Search accounts by lender or nickname..."
-              className="pl-9"
+              className="pl-10 rounded-full"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <Select
-            className="sm:w-52"
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-          >
+          <Select className="sm:w-52 rounded-full" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
             <option value="all">All Account Types</option>
             <option value="credit_card">Credit Cards</option>
             <option value="credit_line">Credit Lines</option>
@@ -371,7 +398,7 @@ export function UtilizationPage() {
                 acc.creditLimit > 0 ? Number(((acc.outstandingBalance / acc.creditLimit) * 100).toFixed(1)) : 0;
 
               return (
-                <Card key={acc._id} className="p-5 space-y-4">
+                <Card key={acc._id} hoverable className="p-5 sm:p-6 space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
@@ -379,12 +406,12 @@ export function UtilizationPage() {
                           {formatAccountType(acc.accountType)}
                         </Badge>
                         {acc.lastFourDigits && (
-                          <span className="text-xs font-mono text-slate-400">•••• {acc.lastFourDigits}</span>
+                          <span className="text-xs font-mono text-[#9BA1A8]">•••• {acc.lastFourDigits}</span>
                         )}
                       </div>
-                      <h3 className="mt-1.5 text-lg font-bold text-slate-900 dark:text-white">{acc.lenderName}</h3>
+                      <h3 className="mt-2 text-lg font-bold text-[#17191D] dark:text-white">{acc.lenderName}</h3>
                       {acc.accountNickname && (
-                        <p className="text-xs text-slate-500 dark:text-slate-400">{acc.accountNickname}</p>
+                        <p className="text-xs text-[#777D85]">{acc.accountNickname}</p>
                       )}
                     </div>
                     <div className="flex items-center gap-1">
@@ -397,23 +424,23 @@ export function UtilizationPage() {
                         onClick={() => handleDelete(acc._id, acc.lenderName)}
                         title="Delete account"
                       >
-                        <Trash2 className="h-4 w-4 text-rose-500" />
+                        <Trash2 className="h-4 w-4 text-[#E16B79]" />
                       </Button>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Outstanding Balance</p>
-                      <p className="mt-0.5 font-bold text-slate-900 dark:text-white">
+                    <div className="rounded-2xl border border-[#EFEFEF] bg-[#FAFAFA] p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
+                      <p className="text-xs text-[#777D85]">Outstanding Balance</p>
+                      <p className="mt-0.5 font-bold tabular-nums text-[#17191D] dark:text-white">
                         {formatCurrency(acc.outstandingBalance)}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="rounded-2xl border border-[#EFEFEF] bg-[#FAFAFA] p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
+                      <p className="text-xs text-[#777D85]">
                         {isRevolving ? 'Credit Limit' : 'Sanctioned Principal'}
                       </p>
-                      <p className="mt-0.5 font-bold text-slate-900 dark:text-white">
+                      <p className="mt-0.5 font-bold tabular-nums text-[#17191D] dark:text-white">
                         {formatCurrency(acc.creditLimit)}
                       </p>
                     </div>
@@ -422,21 +449,19 @@ export function UtilizationPage() {
                   {isRevolving && acc.creditLimit > 0 && (
                     <div className="space-y-1.5">
                       <div className="flex justify-between text-xs font-semibold">
-                        <span className="text-slate-500 dark:text-slate-400">Card Utilization</span>
-                        <span className={util > 30 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600'}>
-                          {util}%
-                        </span>
+                        <span className="text-[#777D85]">Card Utilization</span>
+                        <span className={util > 30 ? 'text-[#C24557]' : 'text-[#1E8657]'}>{util}%</span>
                       </div>
                       <Progress
                         value={Math.min(100, util)}
-                        barClassName={util <= 30 ? 'bg-emerald-500' : util <= 50 ? 'bg-amber-500' : 'bg-rose-500'}
+                        barClassName={util <= 30 ? 'bg-[#29A66F]' : util <= 50 ? 'bg-[#E6A447]' : 'bg-[#E16B79]'}
                       />
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-3">
+                  <div className="flex items-center justify-between text-xs text-[#777D85] border-t border-[#EFEFEF] dark:border-slate-800 pt-3">
                     <span>Opened: {formatDate(acc.openingDate)}</span>
-                    <span>
+                    <span className="tabular-nums">
                       {acc.monthlyEmi > 0 ? `EMI: ${formatCurrency(acc.monthlyEmi)}/mo` : `Status: ${acc.status}`}
                     </span>
                   </div>
@@ -469,7 +494,7 @@ export function UtilizationPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="lenderName">Lender / Bank Name</Label>
                 <Input id="lenderName" placeholder="e.g. HDFC Regalia" {...register('lenderName')} />
-                {errors.lenderName && <p className="text-xs text-rose-600">{errors.lenderName.message}</p>}
+                {errors.lenderName && <p className="text-xs text-[#E16B79]">{errors.lenderName.message}</p>}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="creditLimit">Credit Limit / Sanctioned Amount (₹)</Label>
@@ -501,7 +526,7 @@ export function UtilizationPage() {
               <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting}>
+              <Button type="submit" variant="navy" disabled={submitting}>
                 {submitting ? 'Saving...' : editingAccount ? 'Save Changes' : 'Add Account'}
               </Button>
             </div>

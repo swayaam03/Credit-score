@@ -95,30 +95,30 @@ export function EducationPage() {
 
   return (
     <AppShell>
-      <div className="space-y-8">
+      <div className="space-y-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1D3A] dark:text-white">
+          <h1 className="font-display text-2xl sm:text-[32px] font-bold tracking-tight text-[#17191D] dark:text-white">
             Financial Education & FAQ
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Clear, beginner-friendly guides to help you master credit scores, utilization, and debt habits.
+          <p className="mt-1 text-sm text-[#777D85] dark:text-slate-400">
+            Clear, practical guides to help you master credit scores, utilization, and debt habits.
           </p>
         </div>
 
         {/* Articles Grid */}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {ARTICLES.map((article) => (
-            <Card key={article.title} className="flex flex-col">
+            <Card key={article.title} hoverable className="flex flex-col">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <Badge variant="blue">{article.tag}</Badge>
-                  <BookOpen className="h-4 w-4 text-slate-400" />
+                  <BookOpen className="h-4 w-4 text-[#9BA1A8]" />
                 </div>
                 <CardTitle className="pt-2">{article.title}</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
+              <CardContent className="space-y-3 text-sm text-[#5B6068] dark:text-slate-300">
                 <p className="leading-relaxed">{article.summary}</p>
-                <ul className="space-y-1.5 text-xs text-slate-500 dark:text-slate-400 list-disc pl-4">
+                <ul className="space-y-1.5 text-xs text-[#777D85] dark:text-slate-400 list-disc pl-4">
                   {article.points.map((pt) => (
                     <li key={pt}>{pt}</li>
                   ))}
@@ -132,10 +132,10 @@ export function EducationPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <HelpCircle className="h-5 w-5 text-blue-600" /> Frequently Asked Questions
+              <HelpCircle className="h-5 w-5 text-[#4267E8]" /> Frequently Asked Questions
             </CardTitle>
           </CardHeader>
-          <CardContent className="divide-y divide-slate-100 dark:divide-slate-800">
+          <CardContent className="divide-y divide-[#EFEFEF] dark:divide-slate-800">
             {FAQS.map((faq, idx) => {
               const isOpen = openFaq === idx;
               return (
@@ -143,15 +143,15 @@ export function EducationPage() {
                   <button
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 text-left font-semibold text-sm sm:text-base text-slate-900 dark:text-white cursor-pointer"
+                    className="flex w-full items-center justify-between gap-4 text-left font-semibold text-sm sm:text-base text-[#17191D] dark:text-white cursor-pointer"
                   >
                     <span>{faq.q}</span>
                     <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                      className={`h-4 w-4 shrink-0 text-[#777D85] transition-transform ${isOpen ? 'rotate-180' : ''}`}
                     />
                   </button>
                   {isOpen && (
-                    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{faq.a}</p>
+                    <p className="mt-2 text-sm text-[#777D85] dark:text-slate-300 leading-relaxed">{faq.a}</p>
                   )}
                 </div>
               );

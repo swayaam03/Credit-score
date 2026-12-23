@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 
@@ -5,28 +6,29 @@ interface ScoreGaugeProps {
   score: number;
   previousScore: number;
   category: string;
+  lastUpdated?: string;
 }
 
-export function ScoreGauge({ score, previousScore, category }: ScoreGaugeProps) {
+export function ScoreGauge({ score, previousScore, category, lastUpdated }: ScoreGaugeProps) {
+  const gradId = useId();
   const clamped = Math.min(900, Math.max(300, score));
   const pct = (clamped - 300) / 600;
   const radius = 84;
   const circumference = 2 * Math.PI * radius;
-  const arcFraction = 0.75; // 270-degree sweep
+  const arcFraction = 0.78;
   const totalArc = circumference * arcFraction;
   const filledArc = totalArc * pct;
 
   const delta = clamped - previousScore;
-  const strokeColor =
+
+  const gradientStops =
     clamped >= 750
-      ? '#10b981'
-      : clamped >= 700
-        ? '#2563eb'
-        : clamped >= 650
-          ? '#3b82f6'
-          : clamped >= 580
-            ? '#f59e0b'
-            : '#ef4444';
+      ? { start: '#4267E8', mid: '#29A66F', end: '#52C994' }
+      : clamped >= 680
+        ? { start: '#4267E8', mid: '#6483F0', end: '#29A66F' }
+        : clamped >= 600
+          ? { start: '#4267E8', mid: '#E6A447', end: '#F4B966' }
+          : { start: '#E6A447', mid: '#E16B79', end: '#EC8692' };
 
   const badgeVariant =
     clamped >= 750
@@ -38,70 +40,88 @@ export function ScoreGauge({ score, previousScore, category }: ScoreGaugeProps) 
           : 'danger';
 
   return (
-    <div className="flex flex-col items-center justify-center py-2">
-      <div className="relative flex items-center justify-center w-52 h-48">
-        <svg className="w-52 h-52 -rotate-[225deg]" viewBox="0 0 200 200">
+    <div className="flex flex-col items-center justify-center">
+      <div className="relative flex h-52 w-56 items-center justify-center">
+        <svg className="h-52 w-52 -rotate-[230deg]" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={gradientStops.start} />
+              <stop offset="55%" stopColor={gradientStops.mid} />
+              <stop offset="100%" stopColor={gradientStops.end} />
+            </linearGradient>
+          </defs>
           <circle
             cx="100"
             cy="100"
             r={radius}
             fill="none"
             stroke="currentColor"
-            strokeWidth="15"
+            strokeWidth="14"
             strokeLinecap="round"
             strokeDasharray={`${totalArc} ${circumference}`}
-            className="text-slate-100 dark:text-slate-800"
+            className="text-[#F0F1F0] dark:text-slate-800"
           />
           <circle
             cx="100"
             cy="100"
             r={radius}
             fill="none"
-            stroke={strokeColor}
-            strokeWidth="15"
+            stroke={`url(#${gradId})`}
+            strokeWidth="14"
             strokeLinecap="round"
             strokeDasharray={`${filledArc} ${circumference}`}
             className="transition-all duration-700 ease-out"
           />
         </svg>
 
-        <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Simulated Score
+        <div className="absolute inset-0 flex flex-col items-center justify-center pt-1">
+          <span className="text-[11px] font-medium text-[#777D85] dark:text-slate-400">
+            Score out of 900
           </span>
-          <span className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">
-            {clamped}
-          </span>
-          <span className="text-xs text-slate-400">300 – 900 Scale</span>
-          <Badge variant={badgeVariant} className="mt-2">
+          <div className="mt-0.5 flex items-baseline gap-1">
+            <span className="font-display text-[44px] leading-none font-extrabold tracking-tight tabular-nums text-[#17191D] dark:text-white">
+              {clamped}
+            </span>
+            <span className="text-xs font-semibold text-[#9BA1A8]">/900</span>
+          </div>
+          <Badge variant={badgeVariant} className="mt-2.5 px-3 py-0.5 text-xs">
             {category}
           </Badge>
         </div>
       </div>
 
-      <div className="mt-1 flex items-center gap-4 text-xs sm:text-sm">
-        <div className="text-slate-500 dark:text-slate-400">
-          Previous: <span className="font-semibold text-slate-800 dark:text-slate-200">{previousScore}</span>
-        </div>
-        <div className="h-3.5 w-px bg-slate-200 dark:bg-slate-700" />
-        <div
-          className={`flex items-center gap-1 font-semibold ${
+      <div className="mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs">
+        <span className="text-[#777D85] dark:text-slate-400">
+          Previous:{' '}
+          <strong className="font-semibold tabular-nums text-[#17191D] dark:text-slate-200">
+            {previousScore}
+          </strong>
+        </span>
+        <span className="h-3 w-px bg-[#E8E9E8] dark:bg-slate-700" />
+        <span
+          className={`inline-flex items-center gap-1 font-semibold tabular-nums ${
             delta > 0
-              ? 'text-emerald-600 dark:text-emerald-400'
+              ? 'text-[#29A66F]'
               : delta < 0
-                ? 'text-rose-600 dark:text-rose-400'
-                : 'text-slate-500'
+                ? 'text-[#E16B79]'
+                : 'text-[#777D85]'
           }`}
         >
           {delta > 0 ? (
-            <TrendingUp className="h-4 w-4" />
+            <TrendingUp className="h-3.5 w-3.5" />
           ) : delta < 0 ? (
-            <TrendingDown className="h-4 w-4" />
+            <TrendingDown className="h-3.5 w-3.5" />
           ) : (
-            <Minus className="h-4 w-4" />
+            <Minus className="h-3.5 w-3.5" />
           )}
-          <span>{delta > 0 ? `+${delta} pts` : delta < 0 ? `${delta} pts` : 'No change'}</span>
-        </div>
+          {delta > 0 ? `+${delta} pts` : delta < 0 ? `${delta} pts` : 'No change'}
+        </span>
+        {lastUpdated && (
+          <>
+            <span className="h-3 w-px bg-[#E8E9E8] dark:bg-slate-700" />
+            <span className="text-[#777D85] dark:text-slate-400">Updated {lastUpdated}</span>
+          </>
+        )}
       </div>
     </div>
   );

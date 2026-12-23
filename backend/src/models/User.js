@@ -1,0 +1,87 @@
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+
+const userSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, 'Full name is required'],
+      trim: true,
+      minlength: [2, 'Name must be at least 2 characters'],
+      maxlength: [100, 'Name cannot exceed 100 characters'],
+    },
+    email: {
+      type: String,
+      required: [true, 'Email address is required'],
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    password: {
+      type: String,
+      required: [true, 'Password is required'],
+      minlength: [6, 'Password must be at least 6 characters'],
+      select: false,
+    },
+    monthlyIncome: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    employmentType: {
+      type: String,
+      enum: ['salaried', 'self_employed', 'business_owner', 'freelancer', 'student', 'other'],
+      default: 'salaried',
+    },
+    existingCreditCardsCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    activeLoansCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    outstandingLoanAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    activeCreditAccountsCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    onboardingCompleted: {
+      type: Boolean,
+      default: false,
+    },
+    isDemo: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  {
+    timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt' },
+  }
+);
+
+userSchema.pre('save', async function hashPassword(next) {
+  if (!this.isModified('password')) return next();
+  const salt = await bcrypt.genSalt(12);
+  this.password = await bcrypt.hash(this.password, salt);
+  next();
+});
+
+userSchema.methods.comparePassword = async function comparePassword(candidatePassword) {
+  return bcrypt.compare(candidatePassword, this.password);
+};
+
+userSchema.methods.toSafeJSON = function toSafeJSON() {
+  const obj = this.toObject();
+  delete obj.password;
+  return obj;
+};
+
+module.exports = mongoose.model('User', userSchema);

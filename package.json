@@ -1,0 +1,14 @@
+{
+  "name": "creditboost-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CreditBoost – Smart Credit Score Improvement Platform",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start:backend": "npm --prefix backend start",
+    "seed": "npm --prefix backend run seed",
+    "build:frontend": "npm --prefix frontend run build"
+  }
+}

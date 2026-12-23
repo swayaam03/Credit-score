@@ -1,5 +1,5 @@
 # CreditBoost – Smart Credit Score Improvement Platform
-Repo Link: https://github.com/swayaam03/Credit-score
+Repo Link: https://github.com/swayaam03/Credit-score.
 CreditBoost is a full-stack fintech web application built to help individuals understand their credit health, diagnose factors negatively impacting their creditworthiness, track credit utilization and EMI due dates, and follow personalized improvement recommendations.
 
 > **Educational Transparency Notice:** CreditBoost calculates a **simulated educational credit score (300–900)** using a transparent, user-configurable model based on self-entered data. It is **not** an official CIBIL, Experian, Equifax, or TransUnion bureau score, and it never requests banking passwords, card CVVs, or sensitive credentials.

@@ -3,7 +3,9 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
+const mongoose = require('mongoose');
 const env = require('./config/env');
+const connectDatabase = require('./config/db');
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 
 const authRoutes = require('./routes/authRoutes');
@@ -18,10 +20,43 @@ const reportRoutes = require('./routes/reportRoutes');
 
 const app = express();
 
+// Required behind Vercel / reverse proxies for express-rate-limit
+app.set('trust proxy', 1);
+
+function getAllowedOrigins() {
+  const origins = new Set(['http://localhost:5173', 'http://127.0.0.1:5173']);
+
+  if (env.clientUrl && env.clientUrl !== '*') {
+    env.clientUrl
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .forEach((origin) => origins.add(origin));
+  }
+
+  if (process.env.VERCEL_URL) {
+    origins.add(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    origins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
+
+  return origins;
+}
+
 app.use(helmet());
 app.use(
   cors({
-    origin: env.clientUrl === '*' ? '*' : [env.clientUrl, 'http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin(origin, callback) {
+      if (!origin || env.clientUrl === '*') {
+        return callback(null, true);
+      }
+      const allowed = getAllowedOrigins();
+      if (allowed.has(origin) || origin.endsWith('.vercel.app')) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   })
 );
@@ -43,8 +78,19 @@ app.get('/api/health', (req, res) => {
     success: true,
     service: 'CreditBoost API',
     status: 'healthy',
+    dbState: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
     timestamp: new Date().toISOString(),
   });
+});
+
+// Ensure MongoDB is connected on serverless cold starts before hitting DB routes
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDatabase();
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.use('/api/auth', authRoutes);

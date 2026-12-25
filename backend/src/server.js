@@ -4,15 +4,17 @@ const env = require('./config/env');
 const { ensureDemoUserSeeded } = require('./services/demoSeedService');
 
 async function startServer() {
-  await connectDatabase();
-  await ensureDemoUserSeeded();
+  try {
+    await connectDatabase();
+    await ensureDemoUserSeeded();
 
-  app.listen(env.port, () => {
-    console.log(`CreditBoost backend running on http://localhost:${env.port}`);
-  });
+    app.listen(env.port, () => {
+      console.log(`CreditBoost backend running on http://localhost:${env.port}`);
+    });
+  } catch (err) {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  }
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+startServer();

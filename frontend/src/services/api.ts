@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const rawApiUrl = import.meta.env.VITE_API_URL?.trim();
+const isLocalhostUrl = rawApiUrl ? /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(rawApiUrl) : false;
+const API_BASE_URL = rawApiUrl && !(import.meta.env.PROD && isLocalhostUrl) ? rawApiUrl : '/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,

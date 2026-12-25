@@ -186,3 +186,21 @@ Base URL: `http://localhost:5000/api`
 | Progress | `GET` | `/progress` | Bearer | Fetch recorded history, projections & unlocked milestones |
 | Report | `GET` | `/report` | Bearer | Fetch structured educational credit report JSON |
 | Report | `GET` | `/report/pdf` | Bearer | Download generated PDF educational credit report |
+
+---
+
+## Deploying to Vercel
+
+CreditBoost is preconfigured for **single-project Vercel deployment** (root `vercel.json` + `/api/index.js` serverless backend + `frontend/dist` static SPA), and also includes `frontend/vercel.json` and `backend/vercel.json` if you prefer deploying them as separate Vercel projects.
+
+### Recommended: Single-Project Vercel Deployment
+
+1. **Create a MongoDB Atlas cluster** (free M0 tier works) and allow Vercel network access (`0.0.0.0/0` in Atlas Network Access).
+2. **Import the repository root** in Vercel (leave **Root Directory** empty / `.`).
+3. **Add Environment Variables** in Vercel Project Settings → Environment Variables:
+   - `MONGODB_URI`: Your MongoDB Atlas connection string (`mongodb+srv://...`)
+   - `JWT_SECRET`: A strong random secret string
+   - `JWT_EXPIRES_IN`: `7d`
+   - `NODE_ENV`: `production`
+   - `CLIENT_URL`: Your Vercel production URL (e.g. `https://your-app.vercel.app`)
+4. **Deploy** — Vercel will install `backend` and `frontend`, build `frontend/dist`, serve `/api/*` via `api/index.js`, and handle React Router SPA routes automatically.

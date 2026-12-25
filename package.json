@@ -9,6 +9,8 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "start:backend": "npm --prefix backend start",
     "seed": "npm --prefix backend run seed",
-    "build:frontend": "npm --prefix frontend run build"
+    "build:frontend": "npm --prefix frontend run build",
+    "build": "npm --prefix frontend run build",
+    "vercel-build": "npm --prefix frontend run build"
   }
 }
